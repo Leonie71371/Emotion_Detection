@@ -12,6 +12,11 @@ class Preprocessing:
         self.data_path = Path(data_path)
         self.data = self.read_files()
 
+        self.remove_n_multilabels()
+        self.remove_surprise_rows()
+        self.remove_column(["id", "surprise"])
+        self.save_files()
+
     def read_files(self):
         data = {}
         for lang in self.langs:
@@ -37,15 +42,8 @@ class Preprocessing:
             self.data[key] = df.drop(columns=columns, errors="ignore")
 
     def save_files(self, out_path: Path = ROOT/ "data" / "processed"):
+        #I think I would like to include a check for whether a processed file with that name already exists
         out_dir = Path(out_path)
         out_dir.mkdir(parents=True, exist_ok=True)
         for (lang, split), df in self.data.items():
             df.to_csv(out_dir / f"p_{lang}_{split}.csv", index=False)
-
-
-if __name__ == "__main__":
-    prep = Preprocessing()
-    print(prep.data["afr", "train"].columns)
-    prep.remove_column(["id", "surprise"])
-    print(prep.data["afr", "train"].columns)
-    prep.save_files()

@@ -4,7 +4,7 @@ EMOTIONS = [
         "fear",
         "joy",
         "sadness",
-        "surprise"
+        #"surprise"
     ]
 
 class Prompting:
@@ -23,28 +23,32 @@ class Prompting:
         return label_text  
 
     def format_example(self, record: dict) -> str:
-        label_text = self.labels_to_text(record)
-        block = f"Example:\nText: {record['text']}\nEmotions: {label_text}"
-
+        gold = self.labels_to_text(record)
+        block = f"Example ({record['lang']}):\nText: {record['text']}\n"
+        if record.get("Flag") == "neg":
+            block += f"Incorrect answer: {record['prediction']}\nCorrect emotions: {gold}"
+        else:
+            block += f"Emotions: {gold}"
         return block
     
-    def build_message(self, test_text: str, examples: list[dict]) -> list[dict]:
+    def build_message(self, test_text: str, examples: dict[str, list[dict]]) -> list[dict]:
         system_message = (
             "Given the following sentence, identify the emotions expressed.\nPossible emotions are: "
             + ", ".join(EMOTIONS) + "."
-            + "\nThe answer should only contain the emotion names, comma-separated in the order they were listed, or 'none' if there is no emotion detected."
+            + "\nThe answer should only contain the emotion names, comma-separated in the order they were listed, "
+            + "or 'neutral' if none of the emotions were detected."
+            + "\nSome of the examples show an incorrect answer together with the correct emotions, learn from these mistakes."
         )
 
         user_prompt = ""
-        
-        for example in examples:
-            user_prompt += self.format_example(example) + "\n\n"
+
+        for lang, records in examples.items():
+            for example in records:
+                user_prompt += self.format_example(example) + "\n\n"
 
         user_prompt += f"\nTest_Text: {test_text}.\nEmotions detected:"
 
-        message = [
-                    {"role": "system", "content": system_message},
-                    {"role": "user", "content": user_prompt}
-                ]
-
-        return message
+        return [
+            {"role": "system", "content": system_message},
+            {"role": "user", "content": user_prompt}
+        ]
