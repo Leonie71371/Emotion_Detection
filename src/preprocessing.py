@@ -28,7 +28,8 @@ class Preprocessing:
     def remove_surprise_rows(self):
         for (lang, split), df in self.data.items():
             if lang in self.langs:
-                only_surprise = (df["surprise"] == 1) & (df["emotions"].sum(axis=1) == 1)
+                n_emotions = df["emotions"].str.count("'") // 2
+                only_surprise = (df["surprise"] == 1) & (n_emotions == 1)
                 self.data[lang, split] = df[~only_surprise]
 
     def remove_column(self, columns: list[str]):
