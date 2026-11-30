@@ -12,6 +12,7 @@ dependencies = [
     "matplotlib>=3.11.2",
     "numpy<2",
     "pandas>=2.2,<3",
+    "scikit-learn>=1.9.1",
     "stack-data>=0.6.3",
     "torch==2.2.2",
     "transformers>=4.40,<4.50",
