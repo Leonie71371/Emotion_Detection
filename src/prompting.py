@@ -16,7 +16,7 @@ class Prompting:
         kept = [emotion for emotion in EMOTIONS if record[emotion] == 1]
 
         if not kept:
-            label_text = "none"
+            label_text = "neutral"
         else:
             label_text = ", ".join(kept)
 
@@ -46,7 +46,7 @@ class Prompting:
             for example in records:
                 user_prompt += self.format_example(example) + "\n\n"
 
-        user_prompt += f"\nTest_Text: {test_text}.\nEmotions detected:"
+        user_prompt += f"Test_Text: {test_text}.\nEmotions detected:"
 
         return [
             {"role": "system", "content": system_message},

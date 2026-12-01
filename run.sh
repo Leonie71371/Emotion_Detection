@@ -1,8 +1,8 @@
 #!/bin/bash
 #SBATCH --job-name=emotion_detection
-#SBATCH --partition=gpumedium
-#SBATCH --gres=gpu:a100:2
-#SBATCH --time=10:00:00
+#SBATCH --partition=gpushort
+#SBATCH --gres=gpu:a100:1
+#SBATCH --time=00:30:00
 #SBATCH --mem=80G
 #SBATCH --cpus-per-task=6
 #SBATCH --output=logs/%x-%j.out

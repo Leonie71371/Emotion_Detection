@@ -28,7 +28,7 @@ class C_ICL:
 
         answers = []
         for _, row in self.pool.iterrows():
-            messages = self.prompting.build_message(row["text"], [])
+            messages = self.prompting.build_message(row["text"], {})
             answers.append(self.model.prompt(messages=messages))
 
         y_true = self.evaluate.get_y_true(self.pool)
