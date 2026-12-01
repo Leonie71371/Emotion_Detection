@@ -2,7 +2,7 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-output = Path("../data/raw")
+output = Path("data/raw")
 
 for language in ("afr", "deu", "ron"):
     ds = load_dataset("brighter-dataset/BRIGHTER-emotion-categories", language)

@@ -8,7 +8,7 @@ from src.model import Model
 from src.prompting import EMOTIONS, Prompting
 from src.retrieval.random_retriever import RandomRetriever
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parent
 
 
 class Main:

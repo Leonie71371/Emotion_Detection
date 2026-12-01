@@ -3,15 +3,16 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 
 class Model:
-    def __init__(self, model_name="Qwen/Qwen2.5-1.5B-Instruct"):
-
+    def __init__(self, model_name="Qwen/Qwen2.5-32B-Instruct"):
         self.model_name = model_name
         self.model = None
         self.tokenizer = None
 
     def load_model(self):
         self.model = AutoModelForCausalLM.from_pretrained(
-            self.model_name, torch_dtype=torch.float32
+            self.model_name,
+            torch_dtype=torch.bfloat16,
+            device_map="auto"
         )
         self.tokenizer = AutoTokenizer.from_pretrained(self.model_name)
 
