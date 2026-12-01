@@ -14,7 +14,7 @@ class C_ICL:
         self.evaluate = evaluate
         self.out_dir = Path(out_dir)
 
-        self.path = self.out_dir / f"{lang}_flagged.csv"
+        self.path = self.out_dir/ f"{lang}_flagged.csv"
 
     def add_flag(self, pool: pd.DataFrame, y_true: np.ndarray, y_pred: np.ndarray) -> pd.DataFrame:
         flagged = pool.copy()
