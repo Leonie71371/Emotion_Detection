@@ -3,7 +3,7 @@
 #SBATCH --partition=gpushort
 #SBATCH --gres=gpu:a100:1
 #SBATCH --time=00:30:00
-#SBATCH --mem=80G
+#SBATCH --mem=50G
 #SBATCH --cpus-per-task=6
 #SBATCH --output=logs/%x-%j.out
 #SBATCH --error=logs/%x-%j.err

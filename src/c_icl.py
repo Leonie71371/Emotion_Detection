@@ -27,9 +27,10 @@ class C_ICL:
             return pd.read_csv(self.path)
 
         answers = []
-        for _, row in self.pool.iterrows():
+        for i, (_, row) in enumerate(self.pool.iterrows()):
             messages = self.prompting.build_message(row["text"], {})
             answers.append(self.model.prompt(messages=messages))
+            print(f"[{self.lang}] flagging {i + 1}/{len(self.pool)} | answer={answers[-1]}", flush=True)
 
         y_true = self.evaluate.get_y_true(self.pool)
         y_pred = self.evaluate.get_y_pred(answers)

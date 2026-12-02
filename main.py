@@ -40,7 +40,7 @@ class Main:
 
         pools = {}
         for lang in self.src_langs:
-            train = pd.read_csv(self.PROCESSED / f"p_{lang}_train.csv")
+            train = pd.read_csv(self.PROCESSED / f"p_{lang}_train.csv").head(20)
             pools[lang] = C_ICL(
                 lang, train, model, prompting, self.evaluate
             ).flag_pool()
@@ -55,12 +55,13 @@ class Main:
         for seed in self.seeds:
             retriever = RandomRetriever(pools, seed=seed)
             answers = []
-            for _, row in self.dev_df.iterrows():
+            for i, (_, row) in enumerate(self.dev_df.head(5).iterrows()):
                 examples = retriever.random_retrieval(
                     k_pos=self.k_pos, k_neg=self.k_neg
                 )
                 messages = prompting.build_message(row["text"], examples)
                 answers.append(model.prompt(messages=messages))
+                print(f"[{i}] gold={gold.iloc[i]} | answer={answers[-1]}", flush=True)
 
             preds = pd.DataFrame(
                 {"text": self.dev_df["text"], "answers": answers, "gold": gold}
