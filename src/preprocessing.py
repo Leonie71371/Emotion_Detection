@@ -47,3 +47,6 @@ class Preprocessing:
         out_dir.mkdir(parents=True, exist_ok=True)
         for (lang, split), df in self.data.items():
             df.to_csv(out_dir / f"p_{lang}_{split}.csv", index=False)
+
+if __name__ == "__main__":
+    Preprocessing()
