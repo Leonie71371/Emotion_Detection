@@ -19,8 +19,8 @@ class RandomRetriever:
     def random_retrieval(self, query: str | None = None, k_pos: int = 2, k_neg: int = 1) -> dict[str, list[dict]]:
         examples = {}
         for lang, pool in self.pools.items():
-            pos = pool[pool["Flag"] == "pos"]
-            neg = pool[pool["Flag"] == "neg"]
+            pos = pool[pool["flag"] == "pos"]
+            neg = pool[pool["flag"] == "neg"]
             picked = self._sample(pos, k_pos) + self._sample(neg, k_neg)
             order = self.rng.permutation(len(picked))
             picked = [picked[i] for i in order]

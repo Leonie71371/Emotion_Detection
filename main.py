@@ -23,6 +23,8 @@ class Main:
         seeds=(0,),
         k_pos: int = 2,
         k_neg: int = 1,
+        n_dev=None,
+        results_dir=None
     ) -> None:
         self.test_lang = test_lang
         self.src_langs = src_langs
@@ -33,6 +35,9 @@ class Main:
         self.dev_df = pd.read_csv(
             self.PROCESSED / f"p_{test_lang}_dev.csv"
         )  # file that is going to be evaluated
+        if n_dev:
+            self.dev_df = self.dev_df.head(n_dev)
+        self.results = Path(results_dir) if results_dir else self.RESULTS
         self.evaluate = Evaluate(EMOTIONS)
 
     def _get_pools(self, model, prompting, n_rows=None, out_dir=None):
@@ -57,7 +62,7 @@ class Main:
     def flag_only(self, n_rows=None, out_dir=None):
         model = Model()
         model.load_model()
-        return self._get_pools(model, Prompting(), n_rows=10)
+        return self._get_pools(model, Prompting(), n_rows=n_rows, out_dir=out_dir)
 
     def make_retriever(self, pools, seed):
         if self.retrieval == "random":
@@ -67,17 +72,17 @@ class Main:
         if self.retrieval == "random":
             return retriever.random_retrieval(k_pos=self.k_pos, k_neg=self.k_neg)
 
-    def run(self):
+    def run(self, n_rows=None, flag_dir=None):
         model = Model()
         model.load_model()
         prompting = Prompting()
 
-        pools = self._get_pools(model, prompting)
+        pools = self._get_pools(model, prompting, n_rows=n_rows, out_dir=flag_dir)
 
-        out_dir = self.RESULTS / self.retrieval / self.test_lang
+        out_dir = self.results / self.retrieval / self.test_lang
         out_dir.mkdir(parents=True, exist_ok=True)
 
-        y_true = self.evaluate.get_y_true(self.dev_df.head(20))
+        y_true = self.evaluate.get_y_true(self.dev_df)
         gold = self.dev_df.apply(prompting.labels_to_text, axis=1)
         all_metrics = []
 
@@ -115,4 +120,9 @@ class Main:
 
 
 if __name__ == "__main__":
-    Main(test_lang="deu", src_langs=["afr", "ron"]).flag_only(out_dir=ROOT / "data" / "flagged_test_2")
+    Main(
+        test_lang="deu",
+        src_langs=["afr", "ron"],
+        n_dev=20,
+        results_dir= ROOT / "results_test",
+    ).run(n_rows=30, flag_dir= ROOT / "data" / "flagged_small")
