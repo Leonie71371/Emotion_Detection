@@ -8,7 +8,7 @@ from src.model import Model
 from src.prompting import EMOTIONS, Prompting
 from src.retrieval.random_retriever import RandomRetriever
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[0]
 
 
 class Main:
@@ -19,12 +19,14 @@ class Main:
         self,
         test_lang: str,
         src_langs: list[str],
-        seeds=(0, 1, 2, 3, 4),
+        retrieval: str = "random",
+        seeds=(0,),
         k_pos: int = 2,
         k_neg: int = 1,
     ) -> None:
         self.test_lang = test_lang
         self.src_langs = src_langs
+        self.retrieval = retrieval
         self.seeds = seeds
         self.k_pos = k_pos
         self.k_neg = k_neg
@@ -33,51 +35,84 @@ class Main:
         )  # file that is going to be evaluated
         self.evaluate = Evaluate(EMOTIONS)
 
+    def _get_pools(self, model, prompting, n_rows=None, out_dir=None):
+        kwargs = {"out_dir": out_dir} if out_dir else {}
+        pools = {}
+        for lang in self.src_langs:
+            train = pd.read_csv(self.PROCESSED / f"p_{lang}_train.csv")
+            if n_rows:
+                train = train.head(n_rows)
+
+            c_icl = C_ICL(lang, train, model, prompting, **kwargs)
+            if c_icl.path.exists():
+                print(f"[{lang}] flagged file found, loading: {c_icl.path}")
+            else:
+                print(f"[{lang}] no flagged file, flagging now")
+
+            pools[lang] = c_icl.flag_pool()
+            print(lang, pools[lang]["flag"].value_counts().to_dict())
+
+        return pools
+
+    def flag_only(self, n_rows=None, out_dir=None):
+        model = Model()
+        model.load_model()
+        return self._get_pools(model, Prompting(), n_rows=10)
+
+    def make_retriever(self, pools, seed):
+        if self.retrieval == "random":
+            return RandomRetriever(pools, seed=seed)
+
+    def _retrieve(self, retriever):
+        if self.retrieval == "random":
+            return retriever.random_retrieval(k_pos=self.k_pos, k_neg=self.k_neg)
+
     def run(self):
         model = Model()
         model.load_model()
         prompting = Prompting()
 
-        pools = {}
-        for lang in self.src_langs:
-            train = pd.read_csv(self.PROCESSED / f"p_{lang}_train.csv").head(20)
-            pools[lang] = C_ICL(
-                lang, train, model, prompting, self.evaluate
-            ).flag_pool()
+        pools = self._get_pools(model, prompting)
 
-        out_dir = self.RESULTS / "random" / f"{self.test_lang}"
+        out_dir = self.RESULTS / self.retrieval / self.test_lang
         out_dir.mkdir(parents=True, exist_ok=True)
 
-        y_true = self.evaluate.get_y_true(self.dev_df)
+        y_true = self.evaluate.get_y_true(self.dev_df.head(20))
         gold = self.dev_df.apply(prompting.labels_to_text, axis=1)
         all_metrics = []
 
         for seed in self.seeds:
-            retriever = RandomRetriever(pools, seed=seed)
+            retriever = self.make_retriever(pools, seed)
             answers = []
-            for i, (_, row) in enumerate(self.dev_df.head(5).iterrows()):
-                examples = retriever.random_retrieval(
-                    k_pos=self.k_pos, k_neg=self.k_neg
-                )
+            for _, row in self.dev_df.iterrows():
+                examples = self._retrieve(retriever)
                 messages = prompting.build_message(row["text"], examples)
                 answers.append(model.prompt(messages=messages))
-                print(f"[{i}] gold={gold.iloc[i]} | answer={answers[-1]}", flush=True)
+
+            y_pred, valid = self.evaluate.get_y_pred(answers, prompting.parse_prediction)
 
             preds = pd.DataFrame(
-                {"text": self.dev_df["text"], "answers": answers, "gold": gold}
+                {
+                    "text": self.dev_df["text"],
+                    "answers": answers,
+                    "gold": gold,
+                    "valid": valid,
+                    "exact": (y_true == y_pred).all(axis=1) & valid,
+                }
             )
             preds.to_csv(out_dir / f"run_{seed}_predictions.csv", index=False)
 
-            metrics = self.evaluate.compute_metrics(
-                y_true, self.evaluate.get_y_pred(answers)
-            )
+            metrics = self.evaluate.compute_metrics(y_true, y_pred, valid)
             all_metrics.append({"seed": seed, **metrics})
+            print(f"[{self.retrieval} / {self.test_lang}] seed {seed}: "
+                  f"exact={metrics['exact_match']:.3f} sample_f1={metrics['sample_f1']:.3f}")
             pd.DataFrame(all_metrics).to_csv(out_dir / "runs_metrics.csv", index=False)
 
         results = pd.DataFrame(all_metrics).drop(columns="seed")
         summary = pd.DataFrame({"mean": results.mean(), "std": results.std(ddof=1)})
         summary.to_csv(out_dir / "summary.csv")
+        return summary
 
 
 if __name__ == "__main__":
-    Main(test_lang="deu", src_langs=["afr", "ron"]).run()
+    Main(test_lang="deu", src_langs=["afr", "ron"]).flag_only(out_dir=ROOT / "data" / "flagged_test_2")

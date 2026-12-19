@@ -4,6 +4,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 class Model:
     def __init__(self, model_name="Qwen/Qwen2.5-32B-Instruct"):
+
         self.model_name = model_name
         self.model = None
         self.tokenizer = None
@@ -12,8 +13,9 @@ class Model:
         self.model = AutoModelForCausalLM.from_pretrained(
             self.model_name,
             torch_dtype=torch.bfloat16,
-            device_map="auto"
+            device_map = "auto",
         )
+        self.model.eval()
         self.tokenizer = AutoTokenizer.from_pretrained(self.model_name)
 
     def prompt(self, messages, max_new_tokens=30):
