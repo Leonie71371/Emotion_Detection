@@ -82,6 +82,9 @@ target/
 #csv data files
 /data/*
 
+#logged files
+/logs/*
+
 #ds store
 .DS_Store
 
