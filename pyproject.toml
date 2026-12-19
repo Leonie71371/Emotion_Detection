@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.11,<3.12"
 dependencies = [
+    "accelerate>=1.15.0",
     "datasets<4",
     "matplotlib>=3.11.2",
     "numpy<2",
@@ -24,3 +25,8 @@ emotion-detection = "emotion_detection:main"
 [build-system]
 requires = ["uv_build>=0.13.1,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+]

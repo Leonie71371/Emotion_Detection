@@ -80,8 +80,7 @@ target/
 .ipynb_checkpoints
 
 #csv data files
-/data/raw/*
-/data/processed/*
+/data/*
 
 #ds store
 .DS_Store
