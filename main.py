@@ -20,7 +20,7 @@ class Main:
         test_lang: str,
         src_langs: list[str],
         retrieval: str = "random",
-        seeds=(0,),
+        seeds=(0, 1, 2, 3, 4),
         k_pos: int = 2,
         k_neg: int = 1,
         n_dev=None,
@@ -87,25 +87,39 @@ class Main:
         all_metrics = []
 
         for seed in self.seeds:
-            retriever = self.make_retriever(pools, seed)
-            answers = []
-            for _, row in self.dev_df.iterrows():
-                examples = self._retrieve(retriever)
-                messages = prompting.build_message(row["text"], examples)
-                answers.append(model.prompt(messages=messages))
+            pred_path = out_dir / f"run_{seed}_predictions.csv" 
 
-            y_pred, valid = self.evaluate.get_y_pred(answers, prompting.parse_prediction)
+            if pred_path.exists():
+                answers = pd.read_csv(pred_path)["answers"].fillna("").tolist()
+                if len(answers) != len(self.dev_df):
+                    raise ValueError(
+                        f"{pred_path} has {len(answers)} rows, expected {len(self.dev_df)}"
+                    )
+                print(f"seed {seed}: predictions found, skipping generation")
+                y_pred, valid = self.evaluate.get_y_pred(
+                    answers, prompting.parse_prediction
+                )
+            else:
+                retriever = self.make_retriever(pools, seed)
+                answers, prompts = [], []
+                for _, row in self.dev_df.iterrows():
+                    examples = self._retrieve(retriever)
+                    messages = prompting.build_message(row["text"], examples)
+                    prompts.append(messages[1]["content"])
+                    answers.append(model.prompt(messages=messages))
 
-            preds = pd.DataFrame(
-                {
-                    "text": self.dev_df["text"],
-                    "answers": answers,
-                    "gold": gold,
-                    "valid": valid,
-                    "exact": (y_true == y_pred).all(axis=1) & valid,
-                }
-            )
-            preds.to_csv(out_dir / f"run_{seed}_predictions.csv", index=False)
+                y_pred, valid = self.evaluate.get_y_pred(answers, prompting.parse_prediction)
+
+                pd.DataFrame(
+                    {
+                        "text": self.dev_df["text"],
+                        "prompt": prompts,
+                        "answers": answers,
+                        "gold": gold,
+                        "valid": valid,
+                        "exact": (y_true == y_pred).all(axis=1) & valid,
+                    }
+                ).to_csv(pred_path, index=False)
 
             metrics = self.evaluate.compute_metrics(y_true, y_pred, valid)
             all_metrics.append({"seed": seed, **metrics})
@@ -120,9 +134,17 @@ class Main:
 
 
 if __name__ == "__main__":
+    # small test run
+    #Main(
+        #test_lang="deu",
+        #src_langs=["afr", "ron"],
+        #n_dev=20,
+        #results_dir= ROOT / "results_test",
+    #).run(n_rows=30, flag_dir= ROOT / "data" / "flagged_small")
+
+    # full run
     Main(
         test_lang="deu",
         src_langs=["afr", "ron"],
-        n_dev=20,
-        results_dir= ROOT / "results_test",
-    ).run(n_rows=30, flag_dir= ROOT / "data" / "flagged_small")
+        seeds=(0, 1, 2, 3, 4),
+    ).run()

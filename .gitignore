@@ -85,6 +85,12 @@ target/
 #logged files
 /logs/*
 
+#results test
+/results_test/*
+
+#results
+/results/*
+
 #ds store
 .DS_Store
 
