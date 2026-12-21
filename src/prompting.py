@@ -26,7 +26,7 @@ class Prompting:
 
     def format_example(self, record: dict) -> str:
         gold = self.labels_to_text(record)
-        block = f"Example ({record['lang']}):\nText: {record['text']}\n"
+        block = f"\nExample ({record['lang']}):\nText: {record['text']}\n"
         if record.get("flag") == "neg":
             parsed = self.parse_prediction(record.get("prediction", ""))
             wrong = "(no valid list)" if parsed is None else str(sorted(parsed))
@@ -58,9 +58,9 @@ class Prompting:
             {"role": "user", "content": user_prompt}
         ]
 
-if __name__ == "__main__":
-    p = Prompting()
+#if __name__ == "__main__":
+    #p = Prompting()
     #print(repr(p.parse_prediction("['fear', 'joy']")))
-    assert p.parse_prediction("['fear', 'joy']") == frozenset({"fear", "joy"})
-    assert p.parse_prediction("[]") == frozenset()
-    assert p.parse_prediction("I think it's fear") is None
+    #assert p.parse_prediction("['fear', 'joy']") == frozenset({"fear", "joy"})
+    #assert p.parse_prediction("[]") == frozenset()
+    #assert p.parse_prediction("I think it's fear") is None

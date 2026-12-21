@@ -29,6 +29,7 @@ class Evaluate:
                 if label in self.index:
                     y_pred[row, self.index[label]] = 1
         return y_pred, valid
+    
 
     def compute_metrics(self, y_true: np.ndarray, y_pred: np.ndarray, valid):
         per_class_f1 = f1_score(y_true, y_pred, average=None, zero_division=0)
@@ -53,7 +54,7 @@ class Evaluate:
             "parse_failure_rate": 1 - valid.mean(),
             "empty_pred_rate": ((n_pred == 0) & valid).mean(),
             "empty_gold_rate": (n_gold == 0).mean(),
-            "avg_pred_labels": n_pred[valid].mean() if valid.any else 0.0,
+            "avg_pred_labels": n_pred[valid].mean() if valid.any() else 0.0,
             "avg_gold_labels": n_gold.mean(),
 
             **{f"f1_{emotion}": score for emotion, score in zip(self.emotions, per_class_f1)},

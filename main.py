@@ -133,7 +133,7 @@ class Main:
         return summary
 
 
-if __name__ == "__main__":
+if __name__ == "__main__": #have to run this again for German, it's on dev file & avg pred labels had a bug
     # small test run
     #Main(
         #test_lang="deu",
